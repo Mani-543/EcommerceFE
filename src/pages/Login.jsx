@@ -9,21 +9,30 @@ function Login() {
   const [password, setPassword] = useState("");
 
   const submitHandler = async (e) => {
-    e.preventDefault();
+  e.preventDefault();
 
-    try {
-      const { data } = await API.post("/users/login", {
-        email,
-        password,
-      });
+  try {
+    console.log("Sending Login Request");
 
-      localStorage.setItem("userInfo", JSON.stringify(data));
+    const { data } = await API.post("/users/login", {
+      email,
+      password,
+    });
 
-      navigate("/");
-    } catch (error) {
-      console.log(error);
-    }
-  };
+    console.log("Login Success", data);
+
+    localStorage.setItem(
+      "userInfo",
+      JSON.stringify(data)
+    );
+
+    navigate("/");
+  } catch (error) {
+    console.log("Login Error:", error);
+    console.log(error.response?.data);
+  }
+};
+
 
   return (
   <div className="min-h-screen flex">

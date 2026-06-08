@@ -1,10 +1,16 @@
 import { Navigate } from "react-router-dom";
 
 function AdminRoute({ children }) {
-  const userInfo = JSON.parse(localStorage.getItem("userInfo"));
+  let userInfo = null;
+
+  try {
+    userInfo = JSON.parse(localStorage.getItem("userInfo"));
+  } catch (error) {
+    userInfo = null;
+  }
 
   if (!userInfo) {
-    return <Navigate to="/login" />;
+    return <Navigate to="/login" replace />;
   }
 
   if (!userInfo.isAdmin) {
