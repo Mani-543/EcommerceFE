@@ -9,24 +9,29 @@ function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
-  const submitHandler = async (e) => {
-    e.preventDefault();
+ const submitHandler = async (e) => {
+  e.preventDefault();
 
-    try {
-      const { data } = await API.post("/users/register", {
-        name,
-        email,
-        password,
-      });
+  try {
+    await API.post("/users/register", {
+      name,
+      email,
+      password,
+    });
 
-      localStorage.setItem("userInfo", JSON.stringify(data));
+    alert("Registration Successful! Please Login.");
 
-      navigate("/");
-    } catch (error) {
-      console.log(error);
-    }
-  };
+    navigate("/login");
 
+  } catch (error) {
+    console.log(error);
+
+    alert(
+      error.response?.data?.message ||
+      "Registration Failed"
+    );
+  }
+};
   return (
   <div className="min-h-screen flex">
 
