@@ -1,8 +1,11 @@
 import { useContext } from "react";
+import { useNavigate } from "react-router-dom";
 import { CartContext } from "../context/CartContext";
 import API from "../services/api";
 
 function PlaceOrder() {
+  const navigate = useNavigate();
+
   const { cart, setCart } = useContext(CartContext);
 
   const shippingAddress = JSON.parse(
@@ -16,7 +19,8 @@ function PlaceOrder() {
 
   const paymentHandler = async () => {
     try {
-      const token = JSON.parse(localStorage.getItem("userInfo"))?.token;
+      const token =
+        JSON.parse(localStorage.getItem("userInfo"))?.token;
 
       const config = {
         headers: {
@@ -24,9 +28,12 @@ function PlaceOrder() {
         },
       };
 
+      // Create Razorpay Order
       const { data } = await API.post(
         "/payment/create-order",
-        { amount: totalPrice },
+        {
+          amount: totalPrice,
+        },
         config
       );
 
@@ -41,31 +48,77 @@ function PlaceOrder() {
         handler: async function (response) {
           try {
             const verifyData = {
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
+              razorpay_order_id:
+                response.razorpay_order_id,
+              razorpay_payment_id:
+                response.razorpay_payment_id,
+              razorpay_signature:
+                response.razorpay_signature,
             };
 
-            await API.post("/payment/verify", verifyData, config);
+            // Verify Payment
+            await API.post(
+              "/payment/verify",
+              verifyData,
+              config
+            );
 
-            alert("Payment Successful");
+            // Save Order in MongoDB
+            await API.post(
+              "/orders",
+              {
+                orderItems: cart,
+                shippingAddress,
+                totalPrice,
+                isPaid: true,
+                paidAt: Date.now(),
+                paymentResult: {
+                  id: response.razorpay_payment_id,
+                  status: "COMPLETED",
+                },
+              },
+              config
+            );
+
+            alert("Payment Successful 🎉");
 
             setCart([]);
             localStorage.removeItem("cart");
+            localStorage.removeItem(
+              "shippingAddress"
+            );
+
+            navigate("/myorders");
           } catch (error) {
             console.log(error);
+            alert("Order Creation Failed");
           }
+        },
+
+        prefill: {
+          name:
+            JSON.parse(
+              localStorage.getItem("userInfo")
+            )?.name || "",
+          email:
+            JSON.parse(
+              localStorage.getItem("userInfo")
+            )?.email || "",
+        },
+
+        theme: {
+          color: "#2563eb",
         },
       };
 
       const razor = new window.Razorpay(options);
       razor.open();
+
     } catch (error) {
       console.log(error);
+      alert("Payment Failed");
     }
-
   };
-
 
   return (
     <div className="min-h-screen bg-gray-50 p-6 flex items-center justify-center">
@@ -79,9 +132,12 @@ function PlaceOrder() {
           <h2 className="font-semibold text-gray-700 mb-2">
             Shipping Address
           </h2>
+
           <p className="text-gray-600 text-sm">
-            {shippingAddress?.address}, {shippingAddress?.city},{" "}
-            {shippingAddress?.postalCode}, {shippingAddress?.country}
+            {shippingAddress?.address},{" "}
+            {shippingAddress?.city},{" "}
+            {shippingAddress?.postalCode},{" "}
+            {shippingAddress?.country}
           </p>
         </div>
 
@@ -99,7 +155,10 @@ function PlaceOrder() {
                 <span>
                   {item.name} × {item.qty}
                 </span>
-                <span>₹{item.price * item.qty}</span>
+
+                <span>
+                  ₹{item.price * item.qty}
+                </span>
               </div>
             ))}
           </div>
@@ -109,6 +168,7 @@ function PlaceOrder() {
           <h2 className="text-lg font-bold text-gray-800">
             Total
           </h2>
+
           <span className="text-xl font-bold text-green-600">
             ₹{totalPrice}
           </span>

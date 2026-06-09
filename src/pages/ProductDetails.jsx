@@ -69,6 +69,13 @@ function ProductDetails() {
             <div className="mt-8">
               <button
                 onClick={() => {
+                  const userInfo = localStorage.getItem("userInfo");
+
+                  if (!userInfo) {
+                    alert("Please login first");
+                    return;
+                  }
+
                   addToCart(product);
                   alert(`${product.name} added to cart successfully!`);
                 }}
